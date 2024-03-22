@@ -123,9 +123,9 @@ int baseparameter_api::dump_baseparameter(const char *file_path) {
         pthread_rwlock_unlock(&rwlock);
         return -EIO;
     }
-    char *data = (char *)malloc(BASEPARAMETER_IMAGE_SIZE);
+    char *data = (char *)malloc(BASEPARAMETER_IMAGE_SIZE / 2);
     lseek(file, 0L, SEEK_SET);
-    ret = read(file, data, BASEPARAMETER_IMAGE_SIZE);
+    ret = read(file, data, BASEPARAMETER_IMAGE_SIZE / 2);
     if (ret < 0) {
         LOGD("fail to read");
         sync();
@@ -152,7 +152,9 @@ int baseparameter_api::dump_baseparameter(const char *file_path) {
         return -EIO;
     }
     lseek(file, 0L, SEEK_SET);
-    ret = write(file, (char*)data, BASEPARAMETER_IMAGE_SIZE);
+    ret = write(file, (char*)data, BASEPARAMETER_IMAGE_SIZE / 2);
+    lseek(file, BACKUP_OFFSET, SEEK_SET);
+    ret = write(file, (char*)data, BASEPARAMETER_IMAGE_SIZE / 2);
     fsync(file);
     close(file);
     free(data);
