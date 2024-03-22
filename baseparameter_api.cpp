@@ -107,6 +107,15 @@ bool baseparameter_api::have_baseparameter() {
     }
 }
 
+bool is_box() {
+    char property_value[PROPERTY_VALUE_MAX] = {0};
+    bool is_box = false;
+    property_get("ro.target.product", property_value, "mid");
+    if(0 == strcmp("box", property_value))
+       is_box = true;
+    return is_box;
+}
+
 int baseparameter_api::dump_baseparameter(const char *file_path) {
     int file;
     int ret;
@@ -200,7 +209,7 @@ int baseparameter_api::get_disp_info(unsigned int connector_type, unsigned int c
         return -EIO;
     }
     for(i = 0; i < 8; i++) {
-        if(connector_id == headers[i].connector_id && connector_type == headers[i].connector_type){
+        if((connector_id == headers[i].connector_id || is_box()) && connector_type == headers[i].connector_type){
             found = true;
             break;
         }
@@ -223,7 +232,7 @@ int baseparameter_api::get_disp_info(unsigned int connector_type, unsigned int c
             return -EPERM;
         }
     } else {
-        LOGD("no connector_type and connector_id found");
+        LOGD("get_disp_info: no connector_type:%d and connector_id:%d found",connector_type,connector_id);
         sync();
         close(file);
         pthread_rwlock_unlock(&rwlock);
@@ -264,9 +273,8 @@ int baseparameter_api::set_disp_info(unsigned int connector_type, unsigned int c
         pthread_rwlock_unlock(&rwlock);
         return -EIO;
     }
-
     for(i = 0; i < 8; i++) {
-        if(connector_id == headers[i].connector_id && connector_type == headers[i].connector_type){
+        if((connector_id == headers[i].connector_id || is_box())&& connector_type == headers[i].connector_type){
             found = true;
             break;
         }
@@ -282,7 +290,7 @@ int baseparameter_api::set_disp_info(unsigned int connector_type, unsigned int c
              return -EIO;
         }
     }else {
-        LOGD("no connector_type and connector_id found");
+        LOGD("set_disp_info: no connector_type:%d and connector_id:%d found",connector_type,connector_id);
         sync();
         close(file);
         pthread_rwlock_unlock(&rwlock);
