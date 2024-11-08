@@ -128,6 +128,7 @@ int baseparameter_api::dump_baseparameter(const char *file_path) {
     ret = read(file, data, BASEPARAMETER_IMAGE_SIZE);
     if (ret < 0) {
         LOGD("fail to read");
+        sync();
         close(file);
         free(data);
         pthread_rwlock_unlock(&rwlock);
@@ -145,6 +146,7 @@ int baseparameter_api::dump_baseparameter(const char *file_path) {
     ret = write(file, "\0", 1);
     if (ret < 0) {
         LOGD("fail to write");
+        sync();
         close(file);
         free(data);
         return -EIO;
@@ -205,17 +207,23 @@ int baseparameter_api::get_disp_info(unsigned int connector_type, unsigned int c
         lseek(file, headers[i].offset, SEEK_SET);
         ret = read(file, info, sizeof(disp_info));
         if(ret < 0){
+            sync();
+            close(file);
             pthread_rwlock_unlock(&rwlock);
             return -EIO;
         }
         u32 crc = get_crc32((unsigned char *)info, sizeof(disp_info) - sizeof(u32));
         if(crc != info->crc){
             LOGD("crc32 error");
+            sync();
+            close(file);
             pthread_rwlock_unlock(&rwlock);
             return -EPERM;
         }
     } else {
         LOGD("no connector_type and connector_id found");
+        sync();
+        close(file);
         pthread_rwlock_unlock(&rwlock);
         return -EINVAL;
     }
@@ -273,6 +281,8 @@ int baseparameter_api::set_disp_info(unsigned int connector_type, unsigned int c
         }
     }else {
         LOGD("no connector_type and connector_id found");
+        sync();
+        close(file);
         pthread_rwlock_unlock(&rwlock);
         return -EINVAL;
     }
@@ -481,6 +491,7 @@ int baseparameter_api::set_disp_header(unsigned int index, unsigned int connecto
     ret = write(file, (char*)&(header), sizeof(disp_header));
     if (ret < 0) {
         LOGD("fail to write");
+        sync();
         close(file);
         pthread_rwlock_unlock(&rwlock);
         return -EIO;
